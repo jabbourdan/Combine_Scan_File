@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  </head>
+  <body>
+    <a-scene
+      mindar-image="imageTargetSrc: ./2photos.mind"
+      color-space="sRGB"
+      renderer="colorManagement: true, physicallyCorrectLights"
+      vr-mode-ui="enabled: false"
+      device-orientation-permission-ui="enabled: false"
+    >
+      <a-assets id="asset-loader"></a-assets>
+
+      <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+      <script>
+        const data = [
+          { index: 0, video: "firstVideo.mp4" },
+          { index: 1, video: "SecondVideo.mov" }
+
+        ];
+
+        const scene = document.querySelector("a-scene");
+        const assets = document.getElementById("asset-loader");
+
+        data.forEach((item, i) => {
+          const video = document.createElement("video");
+          video.setAttribute("id", `video-${i}`);
+          video.setAttribute("src", item.video);
+          video.setAttribute("autoplay", "");
+          video.setAttribute("loop", "");
+          video.setAttribute("playsinline", "");
+          video.setAttribute("webkit-playsinline", "");
+          video.setAttribute("preload", "auto");
+          assets.appendChild(video);
+
+          const targetEntity = document.createElement("a-entity");
+          targetEntity.setAttribute("mindar-image-target", `targetIndex: ${item.index}`);
+          targetEntity.setAttribute("play-video", `videoId: video-${i}; entityId: video-plane-${i}`);
+
+          const aVideo = document.createElement("a-video");
+          aVideo.setAttribute("id", `video-plane-${i}`);
+          aVideo.setAttribute("src", `#video-${i}`);
+          aVideo.setAttribute("position", "0 0 0");
+          aVideo.setAttribute("width", "1");
+          aVideo.setAttribute("height", "0.552");
+          aVideo.setAttribute("visible", "false");
+
+          targetEntity.appendChild(aVideo);
+          scene.appendChild(targetEntity);
+        });
+
+        AFRAME.registerComponent("play-video", {
+          schema: {
+            videoId: { type: "string" },
+            entityId: { type: "string" }
+          },
+          init: function () {
+            const video = document.getElementById(this.data.videoId);
+            const videoPlane = document.getElementById(this.data.entityId);
+
+            this.el.addEventListener("targetFound", () => {
+              video.play();
+              videoPlane.setAttribute("visible", "true");
+            });
+
+            this.el.addEventListener("targetLost", () => {
+              video.pause();
+              videoPlane.setAttribute("visible", "false");
+            });
+          }
+        });
+      </script>
+    </a-scene>
+  </body>
+</html>
