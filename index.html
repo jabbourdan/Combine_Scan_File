@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+  <title>AR Marker Detection</title>
+
+  <!-- Include Three.js from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Include AR.js and THREEx -->
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/three.js/build/ar-threex.js"></script>
+  <!-- <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/aframe/build/aframe-ar.min.js"></script> -->
+</head>
+
+<body style="margin: 0; overflow: hidden; font-family: Monospace;">
+  <script>
+    var scene, camera, renderer, clock, deltaTime, totalTime;
+    var arToolkitSource, arToolkitContext;
+    var markerRoot1;
+    var mesh1;
+
+    initialize();
+    animate();
+
+    function initialize() {
+      scene = new THREE.Scene();
+
+      let ambientLight = new THREE.AmbientLight(0xcccccc, 0.5);
+      scene.add(ambientLight);
+
+      camera = new THREE.Camera();
+      scene.add(camera);
+
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true
+      });
+      renderer.setClearColor(new THREE.Color('lightgrey'), 0);
+      renderer.setSize(640, 480);
+      document.body.appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+      deltaTime = 0;
+      totalTime = 0;
+
+      // Setup AR Toolkit
+      arToolkitSource = new THREEx.ArToolkitSource({
+        sourceType: 'webcam',
+      });
+
+      function onResize() {
+        arToolkitSource.onResize();
+        arToolkitSource.copySizeTo(renderer.domElement);
+        if (arToolkitContext.arController !== null) {
+          arToolkitSource.copySizeTo(arToolkitContext.arController.canvas);
+        }
+      }
+
+      arToolkitSource.init(function onReady() {
+        onResize();
+      });
+
+      window.addEventListener('resize', onResize);
+
+      // Setup AR Toolkit Context
+      arToolkitContext = new THREEx.ArToolkitContext({
+        cameraParametersUrl: './camera_para.dat',
+        detectionMode: 'mono'
+      });
+
+      arToolkitContext.init(function onCompleted() {
+        console.log('✅ Successfully loaded camera parameters from camera_para.dat');
+        camera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());
+      });
+
+      // Setup Marker Detection
+      markerRoot1 = new THREE.Group();
+      scene.add(markerRoot1);
+
+      let markerControls1 = new THREEx.ArMarkerControls(arToolkitContext, markerRoot1, {
+        type: 'pattern',
+        patternUrl: './image.patt', // Your custom marker file
+        changeMatrixMode: 'modelViewMatrix'
+      });
+
+      // Log "Detected" when marker is visible
+      markerControls1.addEventListener('markerFound', function () {
+        console.log('✅ Detected Marker!');
+        console.log('Marker Details:', markerRoot1); // Log marker details
+      });
+
+      markerControls1.addEventListener('markerLost', function () {
+        console.log('❌ Marker Lost!');
+      });
+
+      let geometry1 = new THREE.PlaneBufferGeometry(2, 2, 4, 4);
+      let material1 = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.5 });
+
+      mesh1 = new THREE.Mesh(geometry1, material1);
+      mesh1.rotation.x = -Math.PI / 2;
+      markerRoot1.add(mesh1);
+    }
+
+    function update() {
+      if (arToolkitSource.ready !== false)
+        arToolkitContext.update(arToolkitSource.domElement);
+    }
+
+    function render() {
+      renderer.render(scene, camera);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      deltaTime = clock.getDelta();
+      totalTime += deltaTime;
+      update();
+      render();
+    }
+  </script>
+</body>
+
+</html>

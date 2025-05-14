@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Integer-Based .patt File</title>
+</head>
+<body>
+
+    <h2>Generate Integer-Based .patt File</h2>
+    <!-- Dropdown to select an image -->
+    <label for="imageSelect">Choose an image:</label>
+    <select id="imageSelect">
+        <option value="./image.jpeg">Image 1</option>
+        <option value="./ARJS_SecondLatest.png">Image 2</option>
+        <option value="./images/image3.jpg">Image 3</option>
+    </select>
+    <button onclick="runTest()">Generate & Save</button>
+
+    <script>
+        function generatePattern(imageSrc, callback) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+
+            img.onload = function () {
+                const size = 16; // 16x16 grid
+                canvas.width = size;
+                canvas.height = size;
+                ctx.drawImage(img, 0, 0, size, size);
+
+                const imageData = ctx.getImageData(0, 0, size, size).data;
+                let pattData = '';
+
+                for (let i = 0; i < imageData.length; i += 4) {
+                    // Convert RGB to grayscale and normalize to 0-255
+                    let grayscale = Math.round((imageData[i] + imageData[i + 1] + imageData[i + 2]) / 3);
+
+                    // Ensure the grayscale value matches the expected format
+                    pattData += grayscale + ' ';
+                    if ((i / 4 + 1) % size === 0) pattData += '\n'; // Add a newline every 16 values
+                }
+
+                callback(pattData);
+            };
+
+            img.crossOrigin = "Anonymous";
+            img.src = imageSrc;
+        }
+
+        function savePatternToFile(pattern, filename) {
+            const blob = new Blob([pattern], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+        }
+
+        function runTest() {
+            const imageSelect = document.getElementById('imageSelect');
+            const selectedImage = imageSelect.value;
+
+            if (!selectedImage) {
+                alert("Please select an image first!");
+                return;
+            }
+
+            generatePattern(selectedImage, function(pattern) {
+                console.log("Generated .patt file:\n", pattern);
+
+                // Save the generated pattern as a .patt file
+                const filename = selectedImage.split('/').pop().split('.')[0] + '.patt';
+                savePatternToFile(pattern, filename);
+            });
+        }
+    </script>
+
+</body>
+</html>
