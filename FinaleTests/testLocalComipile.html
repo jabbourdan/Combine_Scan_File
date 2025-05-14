@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MindAR Mobile Compiler</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 1em;
+            background: #f4f4f4;
+        }
+
+        input,
+        button {
+            margin-top: 1em;
+            padding: 0.5em;
+            width: 100%;
+        }
+
+        #progress {
+            margin-top: 1em;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>📷 Upload Images to Create .mind File</h2>
+    <!-- Allow multiple file selection -->
+    <input type="file" id="fileInput" accept="image/*" multiple />
+    <div id="progress">No images uploaded yet.</div>
+
+    <!-- Include necessary scripts -->
+    <script src="./mind-ar-js/dist/compiler.worker.prod.js"></script>
+    <script src="./mind-ar-js/dist/controller.worker.prod.js"></script>
+    <script src="./mind-ar-js/dist/mindar-image.prod.js"></script>
+    <script src="./mind-ar-js/dist/mindar-image-aframe.prod.js"></script>
+    <script src="./mind-ar-js/dist/mindar-image-three.prod.js"></script>
+    <script src="./mind-ar-js/dist/mindar-image.prod.js"></script>
+
+    <script>
+        const fileInput = document.getElementById("fileInput");
+        const progressEl = document.getElementById("progress");
+
+        fileInput.addEventListener("change", async (event) => {
+            const files = event.target.files;
+            if (files.length === 0) {
+                progressEl.innerText = "No images selected.";
+                return;
+            }
+
+            progressEl.innerText = `Processing ${files.length} image(s)...`;
+
+            const images = [];
+            for (const file of files) {
+                try {
+                    const img = new Image();
+                    img.src = URL.createObjectURL(file);
+                    await new Promise((resolve, reject) => {
+                        img.onload = () => resolve(img);
+                        img.onerror = () => reject(new Error(`Failed to load image: ${file.name}`));
+                    });
+                    images.push(img);
+                } catch (error) {
+                    console.error(error);
+                    progressEl.innerText = `Error processing images. Check console for details.`;
+                    return;
+                }
+            }
+
+            try {
+                const compiler = new MINDAR.IMAGE.Compiler();
+                const dataList = await compiler.compileImageTargets(images, (progress) => {
+                    progressEl.innerText = `Progress: ${Math.round(progress * 100)}%`;
+                });
+
+                const buffer = await compiler.exportData();
+
+                const blob = new Blob([buffer]);
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'targets.mind';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                progressEl.innerText = "✅ Done! Download started.";
+            } catch (error) {
+                console.error("Error during compilation:", error);
+                progressEl.innerText = "Error during compilation. Check console for details.";
+            }
+        });
+    </script>
+</body>
+
+</html>
