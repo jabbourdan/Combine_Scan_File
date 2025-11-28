@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+</head>
+
+<body>
+    <a-scene
+        mindar-image="imageTargetSrc: ./Photo.mind;"
+        color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights" vr-mode-ui="enabled: true"
+        device-orientation-permission-ui="enabled: false">
+
+        <a-assets>
+            <!-- Video Asset -->
+            <video id="myVideo" src="./secondVideo.mov" autoplay loop="true" webkit-playsinline playsinline></video>
+        </a-assets>
+
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <!-- Target Image Detection -->
+        <a-entity mindar-image-target="targetIndex: 0">
+
+            <!-- Video on Detection (Adjusted Size to Fit Image) -->
+            <a-video id="videoPlane" src="#myVideo" position="0 0 0" width="1" height="0.552" rotation="0 0 0"
+                visible="false"></a-video>
+        </a-entity>
+    </a-scene>
+
+    <script>
+        AFRAME.registerComponent('play-video', {
+            init: function () {
+                let video = document.querySelector('#myVideo');
+                let videoPlane = document.querySelector('#videoPlane');
+
+                this.el.addEventListener('targetFound', () => {
+                    console.log("Target found! Playing video...");
+                    video.play();
+                    videoPlane.setAttribute('visible', 'true');
+                });
+
+                this.el.addEventListener('targetLost', () => {
+                    console.log("Target lost! Stopping video...");
+                    video.pause();
+                    videoPlane.setAttribute('visible', 'false');
+                });
+            }
+        });
+
+        document.querySelector("[mindar-image-target]").setAttribute("play-video", "");
+    </script>
+</body>
+
+</html>
