@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convert .patt to Image</title>
+</head>
+<body>
+    <h1>Upload a .patt File to Convert to an Image</h1>
+    <input type="file" id="uploadPatt" accept=".patt">
+    <button onclick="convertPattToImage()">Convert to Image</button>
+    <br><br>
+    <canvas id="canvas"></canvas>
+    <br>
+    <button onclick="downloadImage()">Download Image</button>
+
+    <script>
+        function convertPattToImage() {
+            const fileInput = document.getElementById('uploadPatt');
+            if (!fileInput.files.length) {
+                alert("Please select a .patt file!");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(event) {
+                const lines = event.target.result.split("\n").map(line => line.trim());
+                if (lines.length < 2) {
+                    alert("Invalid .patt file format!");
+                    return;
+                }
+
+                const size = Math.sqrt(lines.length - 2); // Assuming a square pattern
+                if (!Number.isInteger(size)) {
+                    alert("Unexpected .patt format. Can't determine grid size.");
+                    return;
+                }
+
+                const canvas = document.getElementById('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = size * 10;  // Scale up for better visibility
+                canvas.height = size * 10;
+
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        const value = parseFloat(lines[y * size + x + 2]) * 255; // Convert to grayscale
+                        ctx.fillStyle = `rgb(${value}, ${value}, ${value})`;
+                        ctx.fillRect(x * 10, y * 10, 10, 10); // Scale up for visibility
+                    }
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function downloadImage() {
+            const canvas = document.getElementById('canvas');
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = 'converted-pattern.png';
+            link.click();
+        }
+    </script>
+</body>
+</html>

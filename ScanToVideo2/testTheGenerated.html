@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate .patt File</title>
+</head>
+<body>
+    <h1>Upload an Image to Generate .patt</h1>
+    <input type="file" id="uploadImage" accept="image/*">
+    <button onclick="generatePattern()">Generate .patt</button>
+
+    <script src=".\FullARJS\AR.js-master\three.js\examples\marker-training\threex-arpatternfile.js"></script> <!-- Include THREEx Library -->
+    <script>
+        function generatePattern() {
+            var fileInput = document.getElementById('uploadImage');
+            var file = fileInput.files[0];
+
+            if (!file) {
+                alert("Please select an image!");
+                return;
+            }
+
+            var reader = new FileReader();
+            reader.onload = function(event) {
+                var image = new Image();
+                image.onload = function() {
+                    var patternFileString = THREEx.ArPatternFile.encodeImage(image);
+                    console.log("Generated .patt File Content:\n", patternFileString);
+                    THREEx.ArPatternFile.triggerDownload(patternFileString, 'my-marker.patt');
+                };
+                image.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+    </script>
+</body>
+</html>
